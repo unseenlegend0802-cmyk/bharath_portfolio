@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Linkedin, Mail, MapPin, Phone, Wand2 } from "lucide-react";
+import { Linkedin, Mail, MapPin, Phone, Share2, Wand2 } from "lucide-react";
 
 const sections = [
   { label: "About", to: "/", hash: "about" },
@@ -11,6 +12,53 @@ const sections = [
 ] as const;
 
 export function Footer() {
+  const [shareFeedback, setShareFeedback] = useState("");
+
+  const sharePage = async () => {
+    const url = window.location.href;
+    const shareData = {
+      title: document.title,
+      text: "Explore Kottapalli Bharath's portfolio.",
+      url,
+    };
+
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share(shareData);
+        setShareFeedback("");
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(url);
+          setShareFeedback("Link copied — ready to share.");
+          return;
+        } catch {
+          // Use the legacy copy method when clipboard access is blocked.
+        }
+      }
+
+      const field = document.createElement("textarea");
+      field.value = url;
+      field.setAttribute("readonly", "");
+      field.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+      document.body.append(field);
+      field.select();
+      const copied = document.execCommand("copy");
+      field.remove();
+
+      if (!copied) throw new Error("Clipboard copy was not available");
+      setShareFeedback("Link copied — ready to share.");
+    } catch {
+      setShareFeedback("Sharing isn't available here. Copy this page's address from your browser.");
+    }
+  };
+
   return (
     <footer className="relative mt-10 overflow-hidden border-t border-primary/25">
       <div aria-hidden="true" className="rune-divider py-4 text-center text-xs">
@@ -83,8 +131,22 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-border/60 py-6">
-        <p className="text-center text-xs text-muted-foreground">
+      <div className="flex flex-col items-center gap-2 border-t border-border/60 py-6">
+        <button
+          type="button"
+          onClick={() => void sharePage()}
+          aria-label="Share this page"
+          className="inline-flex items-center gap-2 rounded-full border border-primary/40 px-4 py-2 text-sm text-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+        >
+          <Share2 className="size-4 text-primary" />
+          Share this page
+        </button>
+        {shareFeedback && (
+          <p role="status" className="text-center text-sm text-muted-foreground">
+            {shareFeedback}
+          </p>
+        )}
+        <p className="mt-1 text-center text-xs text-muted-foreground">
           © {new Date().getFullYear()} Kottapalli Bharath · Mischief managed.
         </p>
       </div>
